@@ -11,12 +11,12 @@ jobs:
       image: pspdev/pspdev:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Generate XMB icons (Python)
-        run: python3 tools/generate_icons.py
       - name: Build EBOOT.PBP
         run: |
           export PSPDEV=/usr/local/pspdev
-          export PATH="/usr/local/pspdev/bin:${PATH}"
+          export PATH="$PSPDEV/bin:$PATH"
+          psp-config --version
+          psp-config --pspsdk-path
           make
       - name: Upload EBOOT artifact
         uses: actions/upload-artifact@v4
