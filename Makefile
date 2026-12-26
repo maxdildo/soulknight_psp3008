@@ -17,6 +17,10 @@ SRCDIR = src
 BUILDDIR = build
 TOOLSDIR = tools
 
+# Ensure build directory exists
+$(BUILDDIR):
+	mkdir -p $(BUILDDIR)
+
 # Compiler flags - O3 for maximum performance on PSP-3008
 # -G0: no global data (better for embedded)
 # -std=c++17: C++17 standard
