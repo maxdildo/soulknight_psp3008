@@ -23,4 +23,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SoulKnight_PSP_3008
-          path: build/EBOOT.PBP
+          path: "*.pbp"
