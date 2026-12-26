@@ -15,5 +15,5 @@ PSP_EBOOT_TITLE = Soul Knight PSP
 PSP_EBOOT_ICON = ICON0.PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 
-PSPSDK=\$(PSPDEV)/psp/sdk
+PSPSDK=$(shell psp-config --pspsdk-path)
 include \$(PSPSDK)/lib/build.mak
