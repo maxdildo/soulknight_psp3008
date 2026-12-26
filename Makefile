@@ -36,9 +36,7 @@ CFLAGS += -I$(SRCDIR)
 CFLAGS += -I$(TOOLSDIR)
 
 # Resource files (PSP-3008 specific: larger textures, 32-bit color)
-PICTURES = img/icon.png LOGO.PNG
-LOGO.PNG: tools/asset_builder.py assets/LOGO_source.png
-	@echo "Building LOGO.PNG for PSP-3008..."
+PICTURES = img/icon.png
 
 # Target PBP name
 TARGET = soulknight3008
