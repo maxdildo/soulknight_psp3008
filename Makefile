@@ -42,8 +42,8 @@ CFLAGS += -I$(TOOLSDIR)
 # Resource files (PSP-3008 specific: larger textures, 32-bit color)
 PICTURES = img/icon.png
 
-# Target PBP name
-TARGET = soulknight3008
+# Target PBP name (EBOOT.PBP is the standard PSP filename)
+TARGET = EBOOT
 
 # Source files organized by module
 SRCS = \
