@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS)
 
 LIBDIR =
 LDFLAGS =
-LIBS = -lpspgu -lpspgum -lpspctrl -lpsppower
+LIBS = -lpspgu -lpspgum -lpspctrl -lpsppower -lpspaudiolib -lpspaudio -lm
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = Soul Knight PSP
