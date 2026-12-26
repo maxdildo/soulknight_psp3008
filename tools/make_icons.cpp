@@ -128,7 +128,8 @@ static std::vector<uint8_t> create_image_data(uint32_t width, uint32_t height) {
 
 // Compress data using zlib's compress2
 static std::vector<uint8_t> compress_data(const uint8_t* data, size_t data_len) {
-    // zlib compress2 needs destination buffer size - use compressBound for max size
+    // zlib compress2 signature: int compress2(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLen, int level)
+    // level parameter: 0-9 (0 = no compression, 9 = maximum compression)
     uLongf compressed_size = compressBound(static_cast<uLong>(data_len));
     std::vector<uint8_t> compressed(compressed_size);
 
@@ -136,7 +137,8 @@ static std::vector<uint8_t> compress_data(const uint8_t* data, size_t data_len) 
         reinterpret_cast<Bytef*>(compressed.data()),
         &compressed_size,
         reinterpret_cast<const Bytef*>(data),
-        static_cast<uLong>(data_len)
+        static_cast<uLong>(data_len),
+        9  // Maximum compression level
     );
 
     if (ret != Z_OK) {
@@ -166,7 +168,6 @@ int main() {
 
     if (!f_icon0) {
         fprintf(stderr, "Warning: could not open ICON0.PNG for writing\n");
-        // Still try to generate the data
     } else {
         // Write PNG signature
         fwrite(png_sig, 1, 8, f_icon0);
@@ -177,7 +178,7 @@ int main() {
         // Create image data with scanlines
         std::vector<uint8_t> image_data = create_image_data(icon0_width, icon0_height);
 
-        // Compress using zlib compress2
+        // Compress using zlib compress2 with level 9
         std::vector<uint8_t> compressed = compress_data(
             reinterpret_cast<const uint8_t*>(image_data.data()),
             image_data.size()
@@ -216,7 +217,7 @@ int main() {
         // Create image data
         std::vector<uint8_t> image_data = create_image_data(pic1_width, pic1_height);
 
-        // Compress using zlib compress2
+        // Compress using zlib compress2 with level 9
         std::vector<uint8_t> compressed = compress_data(
             reinterpret_cast<const uint8_t*>(image_data.data()),
             image_data.size()
