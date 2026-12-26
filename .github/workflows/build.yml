@@ -23,4 +23,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SoulKnight_PSP_3008
-          path: .
+          path: EBOOT.PBP
+          if-no-files-found: error
