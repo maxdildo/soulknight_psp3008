@@ -1,0 +1,40 @@
+name: Soul Knight PSP-3008 Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev:latest
+      options: --privileged
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Pillow for icon generation
+        run: pip install Pillow
+
+      - name: Generate XMB icons (ICON0.PNG 144x80 + PIC1.PNG 480x272)
+        run: |
+          python3 -c "
+from PIL import Image, ImageDraw
+icon = Image.new('RGBA', (144, 80), (30, 30, 50, 255))
+icon.save('ICON0.PNG', 'PNG')
+pic = Image.new('RGBA', (480, 272), (10, 10, 20, 255))
+pic.save('PIC1.PNG', 'PNG')
+print('Icons generated: ICON0.PNG 144x80, PIC1.PNG 480x272')
+"
+
+      - name: Compile project with make
+        run: make -j4
+
+      - name: Upload EBOOT.PBP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoulKnight_PSP_3008
+          path: EBOOT.PBP
