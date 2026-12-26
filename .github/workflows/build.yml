@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Generate XMB icons
-        run: python3 tools/make_icons.py
+        run: g++ -O2 tools/make_icons.cpp -lz -o make_icons && ./make_icons
 
       - name: Build EBOOT.PBP
         run: make
