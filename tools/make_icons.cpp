@@ -1,12 +1,15 @@
 /*===============================================================================
   tools/make_icons.cpp - Soul Knight PSP-3008 XMB Icons Generator
-  Generates ICON0.PNG (144x80) and PIC1.PNG (480x272) using only zlib
-  No external dependencies beyond the PSPdev toolchain's zlib
+  Generates ICON0.PNG (144x80) and PIC1.PNG (480x272) using zlib
+  Compatible with pspdev/pspdev:latest container
 ===============================================================================*/
 
 #include <cstdio>
 #include <cstdint>
 #include <vector>
+
+// Include zlib for compress2 and crc32
+#include <zlib.h>
 
 // Write 4-byte big-endian integer to file
 static void write_be32(FILE* f, uint32_t value) {
@@ -20,7 +23,9 @@ static void write_be32(FILE* f, uint32_t value) {
 static void write_chunk(FILE* f, const char type[4], const uint8_t* data, size_t data_len) {
     // Length (big-endian)
     uint32_t length = static_cast<uint32_t>(data_len);
-    write_be32(f, len);
+
+    // Write length
+    write_be32(f, length);
 
     // Chunk type
     fwrite(type, 1, 4, f);
@@ -43,8 +48,8 @@ static const uint8_t png_sig[8] = {
 
 // IHDR chunk data: width(4) + height(4) + bit_depth(1) + color_type(1) + compression(1) + filter_method(1) + interlace_method(1) = 13 bytes
 static void write_ihdr(FILE* f, uint32_t width, uint32_t height) {
-    // IHDR data
-    std::vector<uint8_t> ihdr_data(13);
+    // IHDR data (13 bytes)
+    uint8_t ihdr_data[13];
 
     // Width (big-endian)
     ihdr_data[0] = static_cast<uint8_t>((width >> 24) & 0xFF);
@@ -73,7 +78,15 @@ static void write_ihdr(FILE* f, uint32_t width, uint32_t height) {
     // Interlace method = 0 (no)
     ihdr_data[12] = 0;
 
-    write_chunk(f, "IHDR", ihdr_data.data(), 13);
+    // Write chunk: length(4) + type "IHDR" + data(13) + crc(4)
+    write_be32(f, 13);
+    fwrite("IHDR", 1, 4, f);
+    fwrite(ihdr_data, 1, 13, f);
+
+    // CRC32 over IHDR type + data
+    uint32_t crc = crc32(0L, reinterpret_cast<const Bytef*>("IHDR"), 4);
+    crc = crc32(crc, reinterpret_cast<const Bytef*>(ihdr_data), 13);
+    write_be32(f, crc);
 }
 
 // Create image data with scanlines (each line starts with filter byte = 0)
@@ -81,12 +94,12 @@ static std::vector<uint8_t> create_image_data(uint32_t width, uint32_t height) {
     // RGB data: width * height pixels, 3 bytes each (R, G, B)
     std::vector<uint8_t> rgb_data(width * height * 3);
 
-    // Fill with a simple pattern so we can see the image is there
+    // Fill with a simple pattern based on position
     for (uint32_t y = 0; y < height; y++) {
         for (uint32_t x = 0; x < width; x++) {
             uint32_t idx = (y * width + x) * 3;
             // Simple pattern based on position
-            rgb_data[idx]     = static_cast<uint8_t>((x * 37 + y * 7) % 256); // R
+            rgb_data[idx] = static_cast<uint8_t>((x * 37 + y * 7) % 256); // R
             rgb_data[idx + 1] = static_cast<uint8_t>((x * 7 + y * 13) % 256); // G
             rgb_data[idx + 2] = static_cast<uint8_t>((x * 7 + y * 17) % 256); // B
         }
@@ -100,6 +113,7 @@ static std::vector<uint8_t> create_image_data(uint32_t width, uint32_t height) {
     for (uint32_t y = 0; y < height; y++) {
         // Filter byte = 0 (no filter)
         scanlines.push_back(0);
+
         // Pixel data for this scanline
         for (uint32_t x = 0; x < width; x++) {
             uint32_t idx = (y * width + x) * 3;
@@ -114,8 +128,7 @@ static std::vector<uint8_t> create_image_data(uint32_t width, uint32_t height) {
 
 // Compress data using zlib's compress2
 static std::vector<uint8_t> compress_data(const uint8_t* data, size_t data_len) {
-    // zlib compress2 needs a destination buffer size estimate
-    // use compressBound for the maximum compressed size
+    // zlib compress2 needs destination buffer size - use compressBound for max size
     uLongf compressed_size = compressBound(static_cast<uLong>(data_len));
     std::vector<uint8_t> compressed(compressed_size);
 
@@ -141,12 +154,8 @@ int main() {
     const uint32_t icon0_width = 144;
     const uint32_t icon0_height = 80;
 
-    // Create output file path
+    // Output file path - relative to working directory
     const char* icon0_path = "src/gfx/data/ICON0.PNG";
-
-    // Ensure directory exists (simple approach: just try to write to current,
-    // or we could use relative paths from the project root)
-    // For the GitHub Actions container, we'll write to the working directory
 
     // Open file for binary writing
     FILE* f_icon0 = fopen(icon0_path, "wb");
@@ -156,10 +165,8 @@ int main() {
     }
 
     if (!f_icon0) {
-        // Fallback: just create in memory path
         fprintf(stderr, "Warning: could not open ICON0.PNG for writing\n");
-        // Still generate the data and output info
-        // We'll just generate the data and print success
+        // Still try to generate the data
     } else {
         // Write PNG signature
         fwrite(png_sig, 1, 8, f_icon0);
@@ -170,7 +177,7 @@ int main() {
         // Create image data with scanlines
         std::vector<uint8_t> image_data = create_image_data(icon0_width, icon0_height);
 
-        // Compress using zlib
+        // Compress using zlib compress2
         std::vector<uint8_t> compressed = compress_data(
             reinterpret_cast<const uint8_t*>(image_data.data()),
             image_data.size()
@@ -180,7 +187,6 @@ int main() {
         write_chunk(f_icon0, "IDAT", compressed.data(), compressed.size());
 
         // Write IEND chunk (no data, just type + CRC)
-        // For IEND, length = 0, type = "IEND", CRC = crc32("IEND")
         {
             uint32_t icend_crc = crc32(0L, reinterpret_cast<const Bytef*>("IEND"), 4);
             write_be32(f_icon0, 0);              // length = 0
@@ -210,7 +216,7 @@ int main() {
         // Create image data
         std::vector<uint8_t> image_data = create_image_data(pic1_width, pic1_height);
 
-        // Compress using zlib
+        // Compress using zlib compress2
         std::vector<uint8_t> compressed = compress_data(
             reinterpret_cast<const uint8_t*>(image_data.data()),
             image_data.size()
