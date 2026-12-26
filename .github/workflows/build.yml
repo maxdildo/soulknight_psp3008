@@ -12,11 +12,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install PSPSDK
-        run: |
-          wget -q https://github.com/maxdildo/soulknight_psp3008/releases/download/pspdev/pspdev-ubuntu-latest-x86_64.tar.gz -O /tmp/pspdev.tar.gz
-          sudo tar -xzf /tmp/pspdev.tar.gz -C /usr/local
-          echo "/usr/local/pspdev/bin" >> $GITHUB_PATH
-          echo "PSPDEV=/usr/local/pspdev" >> $GITHUB_ENV
+        run: wget -q https://github.com -O /tmp/pspdev.tar.gz
 
       - name: Generate XMB icons
         run: g++ -O2 tools/make_icons.cpp -lz -o make_icons && ./make_icons
