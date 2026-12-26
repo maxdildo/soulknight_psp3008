@@ -75,8 +75,9 @@ static void drawEnemySprite(Enemy &e) {
             break;
         default: break;
     }
-    drawW = 16.0f * scale;
-    drawH = 16.0f * scale;
+    const TexRegion &tr = g_regions[region];
+    drawW = (float)tr.w * scale;
+    drawH = (float)tr.h * scale;
     float alpha = 255.0f;
     uint32_t color = mkRGBA(255, 255, 255, (int)alpha);
     bool flashing = e.hitFlash > 0.0f;

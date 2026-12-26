@@ -142,27 +142,43 @@ struct TVertex {
     float x, y, z;
 };
 
-#define MAX_BATCH_VERTS 8192
-static TVertex g_vbuf[MAX_BATCH_VERTS];
+#define MAX_BATCH_VERTS 6144
+#define BATCH_BLOCKS 10
+/* One block per flush: every DrawArray issued during a frame keeps pointing
+ * at its own vertex storage until the GU finishes the display list. */
+static TVertex g_vbuf[BATCH_BLOCKS][MAX_BATCH_VERTS] __attribute__((aligned(16)));
 static int g_vcount = 0;
+static int g_vblock = 0;
+static bool g_batchOverflow = false;
+
+static void beginVertexBatch() {
+    g_vblock = 0;
+    g_vcount = 0;
+    g_batchOverflow = false;
+}
 
 static void flushBatch() {
-    if (g_vcount > 0) {
+    if (g_vcount > 0 && !g_batchOverflow) {
         sceGuDrawArray(GU_TRIANGLES,
                        GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D,
-                       g_vcount, 0, g_vbuf);
+                       g_vcount, 0, g_vbuf[g_vblock]);
         g_vcount = 0;
+        g_vblock++;
+        if (g_vblock >= BATCH_BLOCKS) {
+            g_vblock = BATCH_BLOCKS - 1;
+            g_batchOverflow = true;
+        }
     }
 }
 
 static inline void pushVert(float u, float v, uint32_t color, float x, float y) {
-    if (g_vcount >= MAX_BATCH_VERTS) flushBatch();
-    g_vbuf[g_vcount].u = u;
-    g_vbuf[g_vcount].v = v;
-    g_vbuf[g_vcount].color = color;
-    g_vbuf[g_vcount].x = x;
-    g_vbuf[g_vcount].y = y;
-    g_vbuf[g_vcount].z = 0.0f;
+    TVertex *dst = &g_vbuf[g_vblock][g_vcount];
+    dst->u = u;
+    dst->v = v;
+    dst->color = color;
+    dst->x = x;
+    dst->y = y;
+    dst->z = 0.0f;
     g_vcount++;
 }
 
@@ -172,6 +188,8 @@ static inline float invAtlas(float v) { return v * (1.0f / (float)ATLAS_SIZE); }
 static void pushQuadUV(float u0, float v0, float u1, float v1, uint32_t color,
                        float x0, float y0, float x1, float y1,
                        float x2, float y2, float x3, float y3) {
+    if (g_vcount + 6 > MAX_BATCH_VERTS) flushBatch();
+    if (g_batchOverflow) return;
     pushVert(u0, v0, color, x0, y0);
     pushVert(u1, v0, color, x1, y1);
     pushVert(u1, v1, color, x2, y2);

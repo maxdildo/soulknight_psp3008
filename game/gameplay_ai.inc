@@ -289,9 +289,14 @@ static void updateEnemies(float dt) {
                     } else if (pat == 2) {
                         enemyFireRadial(e.x, e.y, 10, bs * 0.9f, rngRange(0.0f, 6.2831853f), 6.0f, 1.0f, 3);
                         if (countRoomEnemies(e.room) < 3) {
+                            Room &br = g_rooms[e.room];
+                            float minX = (float)((br.x0 + 2) * TILE_SIZE);
+                            float maxX = (float)((br.x0 + ROOM_FLOOR_W - 2) * TILE_SIZE);
+                            float minY = (float)((br.y0 + 2) * TILE_SIZE);
+                            float maxY = (float)((br.y0 + ROOM_FLOOR_H - 2) * TILE_SIZE);
                             for (int k = 0; k < 2; ++k) {
-                                float sx = e.x + (k == 0 ? -46.0f : 46.0f);
-                                float sy = e.y + 24.0f;
+                                float sx = clampf(e.x + (k == 0 ? -46.0f : 46.0f), minX, maxX);
+                                float sy = clampf(e.y + 24.0f, minY, maxY);
                                 Enemy *add = spawnEnemy(k == 0 ? ET_SHOOTER : ET_SPEAR, sx, sy, e.room);
                                 if (add) spawnParticle(PK_TELEPORT, sx, sy, 0, 0, 0.4f, 32.0f, 0xFFFFFFFFu, 0);
                             }
@@ -483,6 +488,30 @@ static void spawnWave(Room &r, int idx) {
     if (r.wave == 0) sfxTrigger(SFX_WAVE);
 }
 
+static void spawnClearChest(Room &r) {
+    float bx = r.cx, by = r.cy;
+    int wid = randomWeaponId();
+    float minX = (float)((r.x0 + 2) * TILE_SIZE) + 8.0f;
+    float maxX = (float)((r.x0 + ROOM_FLOOR_W - 2) * TILE_SIZE) - 8.0f;
+    float minY = (float)((r.y0 + 2) * TILE_SIZE) + 8.0f;
+    float maxY = (float)((r.y0 + ROOM_FLOOR_H - 2) * TILE_SIZE) - 8.0f;
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        float dx = g_player.x - bx, dy = g_player.y - by;
+        bool clash = (dx * dx + dy * dy < 36.0f * 36.0f);
+        for (int k = 0; k < MAX_BREAKABLES && !clash; ++k) {
+            if (!g_breakables[k].active) continue;
+            float bdx = g_breakables[k].x - bx, bdy = g_breakables[k].y - by;
+            if (bdx * bdx + bdy * bdy < 26.0f * 26.0f) clash = true;
+        }
+        if (!clash) break;
+        float ang = rngRange(0.0f, 6.2831853f);
+        float dist = 34.0f + rngRange(0.0f, 22.0f);
+        bx = clampf(r.cx + cosf(ang) * dist, minX, maxX);
+        by = clampf(r.cy + sinf(ang) * dist, minY, maxY);
+    }
+    spawnChest(bx, by, false, wid);
+}
+
 static void clearRoom(int idx) {
     Room &r = g_rooms[idx];
     if (r.state == RS_CLEARED) return;
@@ -498,7 +527,7 @@ static void clearRoom(int idx) {
         spawnBurst(r.cx, r.cy, 26, hexColor(0x5FD0FF), 40.0f, 200.0f, 4.0f, 0.6f);
         spawnPickup(PK_HEART, r.cx + 24.0f, r.cy + 16.0f);
     } else if (r.type == RT_COMBAT) {
-        spawnChest(r.cx, r.cy, false, randomWeaponId());
+        spawnClearChest(r);
         spawnBurst(r.cx, r.cy, 12, hexColor(0xFFE8A0), 30.0f, 120.0f, 3.0f, 0.45f);
     }
 }

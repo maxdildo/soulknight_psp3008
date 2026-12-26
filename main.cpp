@@ -2,8 +2,8 @@
  * main.cpp - Soul Knight PSP-3008
  *
  * Full pixel-art roguelike prototype for the Sony PSP (480x272, 60 FPS).
- * Single translation unit: all game systems live in game/*.inc and are
- * included below in dependency order.
+ * Single translation unit: all game systems live in the game/ include
+ * folder and are compiled together below in dependency order.
  */
 
 #include <pspkernel.h>
@@ -202,6 +202,7 @@ int main() {
         if (steps == 4) accumulator = 0.0f;
 
         sceGuStart(GU_DIRECT, g_displayList);
+        beginVertexBatch();
         sceGuClearColor(hexColor(0x05060C));
         sceGuClear(GU_COLOR_BUFFER_BIT);
         bindAtlas();
