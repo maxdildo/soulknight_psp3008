@@ -11,12 +11,13 @@ jobs:
       image: pspdev/pspdev:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup PATH for PSP development
+      - name: Setup PSPDEV and PATH
         run: |
           export PSPDEV=/usr/local/pspdev
           export PATH="/usr/local/pspdev/bin:${PATH}"
+          which g++ || which psp-g++ || echo "no compiler found"
       - name: Generate XMB icons
-        run: g++ -O2 tools/make_icons.cpp -lz -o make_icons && ./make_icons
+        run: psp-g++ -O2 tools/make_icons.cpp -lz -o make_icons && ./make_icons
       - name: Build EBOOT.PBP
         run: |
           export PSPDEV=/usr/local/pspdev
